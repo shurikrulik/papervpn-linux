@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# PaperVPN Linux — single CLI entry point.
+# Architecture: thin dispatcher (this file) + cmd/* commands + lib/* shared modules.
+
+_papervpn_self="${BASH_SOURCE[0]}"
+if command -v readlink >/dev/null 2>&1; then
+  _papervpn_self="$(readlink -f "${_papervpn_self}" 2>/dev/null || echo "${_papervpn_self}")"
+fi
+export PAPERVPN_ROOT="$(cd -- "$(dirname -- "${_papervpn_self}")" && pwd -P)"
+
+usage() {
+  cat <<EOF
+PaperVPN Linux — local proxy toolkit (HiddifyCli + PaperVPN)
+
+Usage:
+  papervpn <command> [options]
+
+Commands:
+  setup <url>     First-time install (Hiddify + subscription)
+  on              Bring up proxy (default daily command)
+  off             Stop proxy service
+  status          Connectivity & latency report
+  doctor          Diagnose and auto-fix common issues
+  apply [url]     Re-apply subscription / refresh node
+  env             Print proxy exports for your shell
+  open youtube    Launch proxied Chrome for YouTube
+  open cursor     Launch Cursor IDE via proxy
+
+Legacy aliases (same repo): vpn-on, vpn-off, vpn-status, youtube
+
+Environment:
+  PAPERVPN_WORK_WG_IF     Work WireGuard iface (default: sas_evo)
+  PAPERVPN_SUBSCRIPTION   Path to subscription file (see ~/.config/hiddifycli/)
+
+Docs: README.md
+EOF
+}
+
+cmd="${1:-}"
+[[ -n "${cmd}" ]] || { usage; exit 0; }
+shift || true
+
+case "${cmd}" in
+  -h|--help|help) usage; exit 0 ;;
+  setup)   exec "${PAPERVPN_ROOT}/cmd/setup.sh" "$@" ;;
+  on)      exec "${PAPERVPN_ROOT}/cmd/on.sh" "$@" ;;
+  off)     exec "${PAPERVPN_ROOT}/cmd/off.sh" "$@" ;;
+  status)  exec "${PAPERVPN_ROOT}/cmd/status.sh" "$@" ;;
+  doctor)  exec "${PAPERVPN_ROOT}/cmd/doctor.sh" "$@" ;;
+  apply)   exec "${PAPERVPN_ROOT}/cmd/apply.sh" "$@" ;;
+  env)     exec "${PAPERVPN_ROOT}/cmd/env.sh" "$@" ;;
+  open)
+    sub="${1:-}"
+    shift || true
+    case "${sub}" in
+      youtube|yt) exec "${PAPERVPN_ROOT}/cmd/open-youtube.sh" "$@" ;;
+      cursor)     exec "${PAPERVPN_ROOT}/cmd/open-cursor.sh" "$@" ;;
+      *) echo "ERROR: unknown open target: ${sub:-}" >&2; echo "Try: papervpn open youtube|cursor" >&2; exit 2 ;;
+    esac
+    ;;
+  *)
+    echo "ERROR: unknown command: ${cmd}" >&2
+    usage >&2
+    exit 2
+    ;;
+esac

@@ -1,0 +1,18 @@
+# Local / editor
+.specstory/
+.vscode/
+.cursor/
+*.code-workspace
+.cursorindexingignore
+
+# Secrets & runtime (never commit)
+.env
+*.pem
+*.key
+**/papervpn.config
+**/papervpn.subscription
+**/papervpn.env
+
+# OS
+.DS_Store
+Thumbs.db
